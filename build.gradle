@@ -50,6 +50,10 @@ dependencies {
     implementation 'org.springframework.ai:spring-ai-starter-model-openai'
     implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
 
+    // Spring Security Core: SecurityContextHolder + DelegatingSecurityContextAsyncTaskExecutor
+    // (chi spring-security-core, KHONG dung starter de khong kich hoat bo loc bao mat mac dinh)
+    implementation 'org.springframework.security:spring-security-core'
+
     // Developer Utilities
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
