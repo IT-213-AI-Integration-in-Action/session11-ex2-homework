@@ -7,10 +7,10 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.ollama.api.OllamaApi;
-import org.springframework.ai.ollama.api.OllamaOptions;
+import org.springframework.ai.ollama.api.OllamaChatOptions;
+import org.springframework.ai.ollama.api.OllamaModel;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,15 +51,27 @@ public class ChatModelConfiguration {
                     .baseUrl(baseUrl)
                     .build();
 
-            OllamaOptions defaultOptions = OllamaOptions.builder()
-                    .model(modelName)
+            OllamaChatOptions defaultOptions = OllamaChatOptions.builder()
+                    .model(resolveOllamaModel(modelName))
                     .temperature(defaultTemperature != null ? defaultTemperature : 0.2)
                     .build();
 
             return OllamaChatModel.builder()
                     .ollamaApi(ollamaApi)
-                    .defaultOptions(defaultOptions)
+                    .options(defaultOptions)
                     .build();
+        }
+
+        private OllamaModel resolveOllamaModel(String modelName) {
+            if (modelName != null && !modelName.isBlank()) {
+                for (OllamaModel model : OllamaModel.values()) {
+                    if (model.id().equalsIgnoreCase(modelName) || model.name().equalsIgnoreCase(modelName)) {
+                        return model;
+                    }
+                }
+            }
+            log.warn("Unknown Ollama model [{}], falling back to default", modelName);
+            return OllamaModel.LLAMA3;
         }
     }
 
@@ -87,19 +99,15 @@ public class ChatModelConfiguration {
         public ChatModel customOpenAiChatModel() {
             log.info("Initializing Cloud Profile using OpenRouter at [{}] with model [{}]", baseUrl, modelName);
 
-            OpenAiApi openAiApi = OpenAiApi.builder()
+            OpenAiChatOptions defaultOptions = OpenAiChatOptions.builder()
                     .baseUrl(baseUrl)
                     .apiKey(apiKey)
-                    .build();
-
-            OpenAiChatOptions defaultOptions = OpenAiChatOptions.builder()
                     .model(modelName)
                     .temperature(defaultTemperature != null ? defaultTemperature : 0.5)
                     .build();
 
             return OpenAiChatModel.builder()
-                    .openAiApi(openAiApi)
-                    .defaultOptions(defaultOptions)
+                    .options(defaultOptions)
                     .build();
         }
     }
@@ -116,4 +124,3 @@ public class ChatModelConfiguration {
         return ChatClient.builder(chatModel);
     }
 }
-

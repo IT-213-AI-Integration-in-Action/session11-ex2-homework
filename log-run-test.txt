@@ -1,0 +1,99 @@
+======================================================================
+RikkeiPay - Banking AI Agent - Log chay thuc te (Slot Filling + Tool Calling)
+EndPoint: POST http://localhost:8080/api/v1/agent/chat
+conversationId: demo-dialog-001 (gui lai o moi luot de tiep tuc hoi thoai)
+Model: nvidia/nemotron-3-super-120b-a12b:free (OpenRouter)
+======================================================================
+
+----------------------------------------------------------------------
+TURN 1 - Nguoi dung: "Chuyen giup toi 100k"
+----------------------------------------------------------------------
+2026-08-19T19:46:42.944+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat request [demo-dialog-001]: Chuyen giup toi 100k
+
+2026-08-19T19:46:51.113+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat response [demo-dialog-001]: toolExecuted=false
+
+[200] {
+  "conversationId": "demo-dialog-001",
+  "message": "Chào bạn! Để thực hiện giao dịch chuyển 100.000 VND, tôi cần một số thông tin sau:\n\n
+             1. Tài khoản nguồn (senderAccountId) – tài khoản của bạn mà tiền sẽ được trừ từ đó.\n
+             2. Số tài khoản người nhận (receiverAccountNumber) – 8-20 chữ số.\n
+             3. Mã ngân hàng người nhận (bankCode) – một trong các mã: VCB, TCB, MB, VIB, VPB,
+                ACB, BIDV, CTG, TPB, OCB, HDB, SACOM, EXIMBANK, SHB, SCB, NCB.\n
+             Bạn có thể cung cấp những thông tin trên giúp tôi tiến hành giao dịch không?",
+  "toolExecuted": false,
+  "status": "SUCCESS",
+  "timestamp": "2026-08-19T12:46:51.116745700Z"
+}
+=> AGENT KHONG goi Tool (toolExecuted=false), hoi lai cac thong tin con thieu.
+
+----------------------------------------------------------------------
+TURN 2 - Nguoi dung: "Tai khoan nhan la 123456 ngan hang Techcombank"
+----------------------------------------------------------------------
+2026-08-19T19:46:51.160+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat request [demo-dialog-001]:
+  Tai khoan nhan la 123456 ngan hang Techcombank
+
+2026-08-19T19:46:56.168+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat response [demo-dialog-001]: toolExecuted=false
+
+[200] {
+  "conversationId": "demo-dialog-001",
+  "message": "Bạn đã cung cấp:\n
+             - Số tiền: 100.000 VND (đủ điều kiện > 10.000 VND)\n
+             - Ngân hàng người nhận: Techcombank -> mã TCB (được hỗ trợ)\n
+             Tuy nhiên, để thực hiện giao dịch tôi còn thiếu 2 thông tin bắt buộc:\n
+             1. Tài khoản nguồn (senderAccountId).\n
+             2. Số tài khoản người nhận (receiverAccountNumber) – phải có 8-20 chữ số.
+                Số bạn vừa cung cấp "123456" chỉ có 6 chữ số, vui lòng cung cấp lại.\n
+             Khi có đủ thông tin trên, tôi sẽ ngay lập tức thực hiện lệnh chuyển khoản.",
+  "toolExecuted": false,
+  "status": "SUCCESS",
+  "timestamp": "2026-08-19T12:46:56.169095500Z"
+}
+=> AGENT ghi nho thong tin da co (amount=100k, TCB) qua Chat Memory, chi hoi cac slot
+   con thieu va Phat hien so tai khoan "123456" khong hop le (6 chu so < 8).
+   => KHONG goi Tool (toolExecuted=false) - phong thu dinh dang.
+
+----------------------------------------------------------------------
+TURN 3 - Nguoi dung: "Tai khoan nguon ACC-0001, tai khoan nhan 12345678901234567890"
+----------------------------------------------------------------------
+2026-08-19T19:46:56.188+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat request [demo-dialog-001]:
+  Tai khoan nguon cua toi la ACC-0001, so tai khoan nhan la 12345678901234567890
+
+2026-08-19T19:46:58.786+07:00  INFO 16940 --- [Test worker]
+  c.r.r.tool.BankToolConfiguration        : Processing transfer request:
+  sender=[ACC-0001], receiver=[12345678901234567890] at [TCB], amount=[100000 VND]
+
+2026-08-19T19:46:58.787+07:00  INFO 16940 --- [Test worker]
+  c.r.r.tool.BankToolConfiguration        : Transfer SUCCESS: transactionId=[8a5a8613-80ba-4972-a45e-a0adffcb4eec]
+
+2026-08-19T19:47:00.829+07:00  INFO 16940 --- [Test worker]
+  c.r.r.controller.BankingAgentController  : Agent chat response [demo-dialog-001]: toolExecuted=true
+
+[200] {
+  "conversationId": "demo-dialog-001",
+  "message": "Giao dịch chuyển khoản đã được thực hiện thành công!\n\n
+             - Mã giao dịch (transactionId): 8a5a8613-80ba-4972-a45e-a0adffcb4eec\n
+             - Số tiền: 100.000 VND\n
+             - Tài khoản nguồn: ACC-0001\n
+             - Tài khoản người nhận: 12345678901234567890\n
+             - Ngân hàng người nhận: Techcombank (TCB)\n
+             Bạn có thể kiểm tra lịch sử giao dịch trong ứng dụng RikkeiPay.",
+  "toolExecuted": true,
+  "status": "SUCCESS",
+  "timestamp": "2026-08-19T12:47:00.830905Z"
+}
+=> Hoi tu du 4 thong so bat buoc (senderAccountId, receiverAccountNumber, bankCode, amount)
+   => Agent TU DONG goi Tool bankTransferTool => Transfer SUCCESS (toolExecuted=true).
+
+======================================================================
+KET LUAN
+======================================================================
+- Lượt 1: yêu cầu thiếu thông tin -> Agent hỏi lại, KHÔNG gọi Tool (toolExecuted=false).
+- Lượt 2: Agent nhớ ngữ cảnh (Slot Filling qua Chat Memory), phát hiện số tài khoản
+  không hợp lệ (6 chữ số), KHÔNG gọi Tool, yêu cầu cung cấp đúng định dạng.
+- Lượt 3: đủ thông tin -> Agent tự động gọi Tool và phản hồi giao dịch thành công
+  (transactionId=8a5a8613-80ba-4972-a45e-a0adffcb4eec, toolExecuted=true).
