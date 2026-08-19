@@ -1,0 +1,9 @@
+spring:
+  ai:
+    openai:
+      base-url: https://openrouter.ai/api/v1/chat/completions
+      api-key: ${OPEN_AI_KEY}
+      chat:
+        options:
+          model: nvidia/nemotron-3-ultra-550b-a55b:free
+          temperature: 0.2
