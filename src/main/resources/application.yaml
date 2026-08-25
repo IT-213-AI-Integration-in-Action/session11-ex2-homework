@@ -28,3 +28,24 @@ spring:
 
 server:
   port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  tracing:
+    sampling:
+      probability: 1.0
+
+  otlp:
+    tracing:
+      endpoint: "http://localhost:3000/api/public/otel/v1/traces"
+      headers:
+        Authorization: "Basic ${LANGFUSE_AUTH:cGtfMTIzOnNrXzQ1Ng==}"
+      export:
+        batch:
+          max-queue-size: 2048
+          schedule-delay: 5000ms
+          max-export-batch-size: 512
+          export-timeout: 30000ms
